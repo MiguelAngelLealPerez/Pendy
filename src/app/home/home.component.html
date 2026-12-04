@@ -1,0 +1,4 @@
+<header class="page-heading"><div><span class="edition">Mi agenda</span><h1>Mis listas<span>.</span></h1></div><a class="btn" routerLink="/new"><i class="fa fa-plus"></i> Nueva lista</a></header>
+<ng-container *ngIf="lists | async as entries"><div class="entries" [@enterState]="entries.length">
+<a class="entry" *ngFor="let list of entries" [routerLink]="['/lists', list.id]"><i class="fa fa-book tab" aria-hidden="true"></i><div><h2>{{list.title}}</h2><small *ngIf="list.deadline">{{ deadlineLabel(list.deadline) }}</small></div><i class="fa fa-angle-right arrow"></i></a>
+<p class="empty" *ngIf="!entries.length && !error">Tu agenda empieza con una lista. Usa «Nueva lista» para crearla.</p></div></ng-container><p *ngIf="error" role="alert">{{ error }}</p>

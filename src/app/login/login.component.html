@@ -1,0 +1,10 @@
+<section class="cover">
+  <div class="cover-copy">
+    <span class="edition">Agenda personal</span>
+    <h1>Mi agenda<span>.</span></h1>
+    <p>Reúne tus listas, pendientes y fechas importantes en un solo lugar.</p>
+    <button class="btn google" (click)="login()" [disabled]="busy"><i class="fa fa-google" aria-hidden="true"></i>{{ busy ? 'Conectando…' : 'Continuar con Google' }}</button>
+    <p *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+  <div class="still-life" aria-hidden="true"><div class="book"><div class="rings"></div><div class="book-face"><span class="book-month">{{ month }}</span><b>{{ day }}</b><span class="book-week">{{ weekday }}</span><div class="ruled"></div></div><div class="ribbon"></div></div></div>
+</section>

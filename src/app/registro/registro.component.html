@@ -1,0 +1,13 @@
+<a class="back" routerLink="/login">‹ Mi agenda</a><h1>Registro<span>.</span></h1>
+
+<div class="sheet">
+    <label>Nombre<input type="text" [(ngModel)]="register.name" placeholder="Nombre" class="form-control"></label>
+    <label>Correo electrónico<input type="email" [(ngModel)]="register.email" placeholder="Email" class="form-control"></label>
+    <label>Contraseña<input type="password" [(ngModel)]="register.password" placeholder="Contraseña" class="form-control"></label>
+    <div class="top-space">
+        <button type="button" class="btn blue light-text full-width" (click)="save()">
+            <i class="fa fa-save"></i>
+            Guardar
+        </button>
+    </div>
+</div>
