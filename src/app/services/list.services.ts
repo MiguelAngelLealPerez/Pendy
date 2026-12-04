@@ -4,8 +4,8 @@ import { map, switchMap } from 'rxjs/operators';
 import { AngularFirestore } from 'angularfire2/firestore';
 import { AngularFireAuth } from 'angularfire2/auth';
 import { ILista } from '../structures/lista';
-import * as firebase from 'firebase/app';
-import 'firebase/firestore';
+import { writeDocument } from './write-document';
+
 
 @Injectable()
 export class ListService {
@@ -28,7 +28,7 @@ export class ListService {
         return this.afs.collection('users').doc(uid).collection<ILista>('list');
     }
 
-    add(list: ILista): Promise<any> {
+    async add(list: ILista): Promise<{ id: string }> {
         const user = this.afAuth.auth.currentUser;
         if (!user) {
             return Promise.reject(new Error('Inicia sesión antes de crear una lista.'));
@@ -37,10 +37,12 @@ export class ListService {
         if (!title) {
             return Promise.reject(new Error('Escribe el nombre de la lista.'));
         }
-        return this.collection(user.uid).add({
-            title,
-            deadline: list.deadline || null,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        const id = list.id || this.afs.createId();
+        list.id = id;
+        await writeDocument(user, '/list/' + id, {
+            title: { stringValue: title },
+            deadline: list.deadline ? { timestampValue: new Date(list.deadline).toISOString() } : { nullValue: null }
+        }, true);
+        return { id };
     }
 }

@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const ts = require('typescript');
-const { BehaviorSubject } = require('rxjs');
+const { BehaviorSubject, of, throwError } = require('rxjs');
 
 function load(file, dependencies) {
     const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
@@ -26,6 +26,7 @@ async function run() {
     const writes = [];
     const updates = [];
     const firestore = {
+        createId: () => 'generated',
         collection: path => ({
             doc: id => ({
                 update: data => { updates.push({ path: path + '/' + id, data }); return Promise.resolve(); },
@@ -37,12 +38,26 @@ async function run() {
     };
     const auth = { authState: new BehaviorSubject(null), auth: { currentUser: null } };
     function signIn(uid) {
-        const user = uid ? { uid } : null;
+        const user = uid ? { uid, email: uid + '@example.test', getIdToken: async () => 'test-token' } : null;
         auth.auth.currentUser = user;
         auth.authState.next(user);
     }
     const firebase = { firestore: { FieldValue: { serverTimestamp: () => 'server-time' } } };
+    let denied = false;
+    const { writeDocument } = load('src/app/services/write-document.ts', {
+        '../../environments/environment': { environment: { firebase: { projectId: 'test' } } },
+        'rxjs/ajax': { ajax: { post: (url, body, headers) => {
+            assert(url.endsWith('/databases/(default)/documents:commit'));
+            assert.equal(headers.Authorization, 'Bearer test-token');
+            if (denied) { return throwError({ status: 403 }); }
+            const write = body.writes[0];
+            const path = write.update.name.split('/documents/')[1];
+            writes.push({ path, data: write.update.fields });
+            return of({});
+        } } }
+    });
     const deps = {
+        './write-document': { writeDocument },
         'firebase/app': firebase,
         'firebase/firestore': {},
         '../structures/todos': load('src/app/structures/todos.ts', {})
@@ -71,13 +86,17 @@ async function run() {
     assert.equal(visibleTodos[0].content, 'Task');
     assert.equal(visibleTodos.length, 1);
     const deadline = new Date('2026-12-01T18:00:00Z');
-    await lists.add({ title: '  New list  ', deadline });
+        const draft = { title: '  New list  ', deadline };
+    denied = true;
+    await assert.rejects(lists.add(draft), error => error.code === 'permission-denied');
+    denied = false;
+    assert.equal((await lists.add(draft)).id, draft.id);
     await todos.add('list1', { content: '  New task  ', description: '', status: 0, deadline });
-    assert.equal(writes[0].path, listPath);
-    assert.equal(writes[0].data.title, 'New list');
+    assert.equal(writes[0].path, listPath + '/generated');
+    assert.equal(writes[0].data.title.stringValue, 'New list');
     assert.equal(writes[1].path, todoPath);
     assert.equal(writes[1].data.content, 'New task');
-    assert.equal(writes[0].data.deadline, deadline);
+    assert.equal(writes[0].data.deadline.timestampValue, deadline.toISOString());
     assert.equal(writes[1].data.deadline, deadline);
     await todos.update('list1', { id: 'todo1', status: 1, deadline });
     assert.equal(updates[0].path, todoPath + '/todo1');
@@ -113,6 +132,11 @@ async function run() {
     signIn('alice');
     guard.canActivate({}, { url: '/' }).subscribe(allowed => assert.equal(allowed, true));
 
+
+    const { UserServices } = load('src/app/services/user.services.ts', deps);
+    await new UserServices(auth).add(auth.auth.currentUser);
+    assert.equal(writes[writes.length - 1].path, 'users/alice');
+    assert.equal(writes[writes.length - 1].data.email.stringValue, 'alice@example.test');
 
     const { AuthService } = load('src/app/services/auth.services.ts', {
         firebase: { auth: { GoogleAuthProvider: class {} } }, 'firebase/auth': {}

@@ -1,14 +1,18 @@
 import { Injectable } from '@angular/core';
+import { AngularFireAuth } from 'angularfire2/auth';
 import { IUser } from '../structures/users';
-import {AngularFirestore, AngularFirestoreCollection} from 'angularfire2/firestore';
+import { writeDocument } from './write-document';
 
 @Injectable()
 export class UserServices {
-    private users: AngularFirestoreCollection<IUser>;
-    constructor(private afs: AngularFirestore){
-        this.users = afs.collection<IUser>('users');
-        }
-        add(user:IUser): Promise<void>{
-            return this.users.doc(user.uid).set(user, { merge: true });
-        }
+    constructor(private auth: AngularFireAuth) {}
+
+    async add(profile: IUser): Promise<void> {
+        const user = this.auth.auth.currentUser;
+        if (!user || user.uid !== profile.uid) { throw new Error('Vuelve a iniciar sesión para guardar tu perfil.'); }
+        await writeDocument(user, '', {
+            uid: { stringValue: user.uid },
+            email: user.email ? { stringValue: user.email } : { nullValue: null }
+        });
+    }
 }
