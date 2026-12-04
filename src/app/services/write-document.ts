@@ -1,6 +1,6 @@
 import { AngularFirestore } from 'angularfire2/firestore';
-import * as firebase from 'firebase/app';
-import 'firebase/firestore';
+
+
 import { from } from 'rxjs';
 import { ajax } from 'rxjs/ajax';
 import { switchMap, timeout } from 'rxjs/operators';
@@ -12,7 +12,7 @@ async function queueDocument(afs: AngularFirestore, path: string, fields: { [key
     if (!await afs.persistenceEnabled$.toPromise()) {
         throw new Error('Este navegador no pudo activar el almacenamiento sin conexión. Vuelve a conectarte para guardar.');
     }
-    const data: firebase.firestore.DocumentData = {};
+    const data: { [field: string]: string | number | Date | null } = {};
     Object.keys(fields).forEach(key => {
         const value = fields[key];
         if ('timestampValue' in value) { data[key] = new Date(value.timestampValue); }
@@ -20,7 +20,7 @@ async function queueDocument(afs: AngularFirestore, path: string, fields: { [key
         else if ('stringValue' in value) { data[key] = value.stringValue; }
         else { data[key] = null; }
     });
-    if (stamp) { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
+    if (stamp) { data.createdAt = new Date(); }
     const ref = afs.firestore.doc(path);
     const confirmation = ref.set(data, { merge: true });
     // SDK operations run in order. The cache read observes the persisted local mutation.
@@ -40,7 +40,8 @@ export async function writeDocument(
     afs: AngularFirestore, suffix: string, fields: { [key: string]: Value }, stampCreation = false
 ): Promise<void> {
     const path = 'users/' + user.uid + suffix;
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    if (offline || (suffix && await afs.persistenceEnabled$.toPromise())) {
         return queueDocument(afs, path, fields, stampCreation);
     }
     const database = 'projects/' + environment.firebase.projectId + '/databases/(default)';

@@ -11,7 +11,7 @@ function load(file, dependencies) {
     }).outputText;
     const exports = {};
     vm.runInNewContext(source, {
-        exports,
+        exports, localStorage: { setItem() {} }, window: { dispatchEvent() {} }, Event: class {},
         require: name => {
             if (name === '@angular/core') { return { Injectable: () => target => target, Component: () => target => target, HostListener: () => () => {} }; }
             if (Object.prototype.hasOwnProperty.call(dependencies, name)) { return dependencies[name]; }
@@ -26,6 +26,7 @@ async function run() {
     const writes = [];
     const updates = [];
     const firestore = {
+        persistenceEnabled$: of(false),
         createId: () => 'generated',
         collection: path => ({
             doc: id => ({
@@ -58,6 +59,17 @@ async function run() {
             return of({});
         } } }
     });
+    // A phone reporting connectivity must still accept drafts before any server acknowledgement.
+    const cached = new Map();
+    const persistentDb = { persistenceEnabled$: of(true), firestore: { doc: path => ({
+        set(data) { cached.set(path, data); return new Promise(() => {}); },
+        get() { return Promise.resolve({ exists: cached.has(path) }); }
+    }) } };
+    const offlineUser = { uid: 'offline', getIdToken() { throw Error('Network must not be required'); } };
+    await writeDocument(offlineUser, persistentDb, '/list/a', { title: { stringValue: 'Agenda' } }, true);
+    await writeDocument(offlineUser, persistentDb, '/list/a/todos/b', { status: { integerValue: '0' } }, true);
+    assert.equal(cached.get('users/offline/list/a').title, 'Agenda');
+    assert.equal(cached.get('users/offline/list/a/todos/b').status, 0);
     const deps = {
         './write-document': { writeDocument },
         'firebase/app': firebase,
