@@ -13,7 +13,7 @@ function load(file, dependencies) {
     vm.runInNewContext(source, {
         exports,
         require: name => {
-            if (name === '@angular/core') { return { Injectable: () => target => target }; }
+            if (name === '@angular/core') { return { Injectable: () => target => target, Component: () => target => target, HostListener: () => () => {} }; }
             if (Object.prototype.hasOwnProperty.call(dependencies, name)) { return dependencies[name]; }
             return require(name);
         }
@@ -113,14 +113,33 @@ async function run() {
     signIn('alice');
     guard.canActivate({}, { url: '/' }).subscribe(allowed => assert.equal(allowed, true));
 
-    const rejection = new Error('Firestore denied');
+
     const { AuthService } = load('src/app/services/auth.services.ts', {
         firebase: { auth: { GoogleAuthProvider: class {} } }, 'firebase/auth': {}
     });
     const login = new AuthService({
-        auth: { signInWithPopup: () => Promise.resolve({ user: { uid: 'alice', email: 'example@example.com' } }) }
-    }, { add: () => Promise.reject(rejection) });
-    await assert.rejects(login.login(), /Firestore denied/);
+        auth: { signInWithPopup: () => Promise.reject(new Error('Popup closed')) }
+    });
+    await assert.rejects(login.login(), /Popup closed/);
+    const { AppComponent } = load('src/app/base/app.component.ts', {
+        '../../environments/environment': {},
+        '../services/firebase-error': { firebaseError: error => error.message }
+    });
+    const saved = [];
+    let rejectWrite = true;
+    const app = new AppComponent(auth, {}, { add: async profile => {
+        if (rejectWrite) { throw new Error('Firestore denied'); }
+        saved.push(profile.uid);
+    }});
+    app.ngOnInit();
+    await new Promise(setImmediate);
+    assert.equal(app.profileError, 'Firestore denied');
+    rejectWrite = false;
+    await app.saveProfile(auth.auth.currentUser);
+    signIn(null);
+    signIn('bob');
+    assert.deepEqual(saved, ['alice', 'bob']);
+    app.ngOnDestroy();
     console.log('PASS: private paths, list/task writes and reads, deadlines, updates, status filtering, validation, account switching, logout, guards, login errors.');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

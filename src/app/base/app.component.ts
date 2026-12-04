@@ -1,5 +1,8 @@
 import {Component, HostListener} from '@angular/core';
 import { environment } from '../../environments/environment';
+import { Subscription } from 'rxjs';
+import { UserServices } from '../services/user.services';
+import { firebaseError } from '../services/firebase-error';
 import { Router } from '@angular/router';
 import { AngularFireAuth } from 'angularfire2/auth';
 
@@ -21,7 +24,27 @@ export class AppComponent {
     this.panel = true;
   }
 
+  profileError = '';
+  private session: Subscription;
+  private profileAttempt = 0;
+
+  async saveProfile(user: { uid: string, email: string | null } | null) {
+    const attempt = ++this.profileAttempt;
+    this.profileError = '';
+    if (!user) { return; }
+    try {
+      await this.users.add({ uid: user.uid, email: user.email });
+    } catch (error) {
+      if (attempt === this.profileAttempt) { this.profileError = firebaseError(error); }
+    }
+  }
+
+  ngOnDestroy() {
+    this.session.unsubscribe();
+  }
+
   ngOnInit() {
+    this.session = this.afAuth.authState.subscribe(user => this.saveProfile(user));
     this.resumeNotifications();
   }
 
@@ -58,7 +81,7 @@ export class AppComponent {
     }
   }
 
-  constructor(public afAuth: AngularFireAuth, private router: Router){}
+  constructor(public afAuth: AngularFireAuth, private router: Router, private users: UserServices){}
 
   logout(){
     this.afAuth.auth.signOut().then(() => {

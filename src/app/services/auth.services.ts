@@ -6,13 +6,13 @@ import { Observable } from 'rxjs';
 import {map, take, filter} from 'rxjs/operators';
 
 import { IUser } from '../structures/users';
-import {UserServices} from './user.services';
+
 import 'firebase/auth';
 
 
 @Injectable()
 export class AuthService {
-    constructor(private afAuth: AngularFireAuth, private userS: UserServices) { }
+    constructor(private afAuth: AngularFireAuth) { }
 
     getuser() : Observable <IUser> {
         return this.afAuth.authState.pipe(
@@ -28,7 +28,7 @@ export class AuthService {
                 if (!result.user) {
                     throw new Error('No se recibió el usuario de Google.');
                 }
-                return this.userS.add({uid: result.user!.uid, email: result.user!.email});
+
             });
     }
 }
