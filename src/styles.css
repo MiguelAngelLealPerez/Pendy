@@ -50,3 +50,67 @@ label{display:block;font-weight:600;margin-bottom:20px}
 .todo-card p{margin:8px 0}.notice{margin:0 0 22px}.notice h2{margin-bottom:12px}
 [role=alert]{color:#972e26}
 @media(max-width:650px){.cover{grid-template-columns:1fr}.cover-copy{padding:30px}.still-life{min-height:240px}.book{width:135px}.book-face b{font-size:60px}.book-month,.book-week{font-size:9px}.ruled{margin-top:6px;height:16px}.tools{gap:8px}nav{height:64px}main{padding-top:28px}}
+/* Agenda */
+:root{--paper:#f0f3eb;--ink:#24372f;--plum:#375e46;--line:#d8dfd2;--accent:#537756}
+main{padding-top:clamp(28px,4vw,55px)}
+.mast{background:#fafbf6}
+.btn:hover{background:#294e36}
+.agenda-heading h1{font-size:clamp(42px,5vw,68px);margin:6px 0 25px}
+.agenda-heading .edition,.edition,.eyebrow{font:700 11px/1.5 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.agenda-layout,.planner{display:grid;gap:20px;align-items:start}
+.agenda-layout{grid-template-columns:minmax(230px,.75fr) minmax(0,1.5fr)}
+.planner{grid-template-columns:minmax(0,1.55fr) minmax(240px,1fr);align-items:stretch}
+.paper,.today-card,.entries,.sheet,.notice{background:#fffefa;border:1px solid #dbe1d6;border-radius:20px;box-shadow:0 6px 24px #304e3410}
+.forest{position:relative;isolation:isolate;overflow:hidden;background:#53795b;color:#fffef7}
+.forest:before,.forest:after{content:'';position:absolute;pointer-events:none;z-index:-1;width:230px;height:230px;border:1px solid #b3c8a455;border-radius:50%;right:-90px;top:-105px;box-shadow:0 0 0 15px #afc99f18,0 0 0 40px #afc99f18,0 0 0 75px #afc99f13}
+.forest:after{right:auto;top:auto;bottom:-205px;left:-105px}
+.today-card{padding:32px 30px 24px;background-color:#496e53}
+.folio-date,.detail-day strong{display:block;font:italic 92px/.98 Georgia,serif;letter-spacing:-.075em}
+.folio-date{margin-top:32px}.folio-month,.date-caption,.month-head h2{text-transform:capitalize}
+.folio-month{font:italic 23px Georgia,serif;margin:8px 0 36px}
+.create-list,.section-title,.timeline-row,.month-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.create-list{border-top:1px solid #ffffff55;padding-top:18px;font-weight:bold}
+.create-list i{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#e7efdc;color:#37583f}
+.timeline,.detail-day,.upcoming{padding:clamp(20px,3vw,32px)}
+.section-title{border-bottom:1px solid var(--line);padding-bottom:16px}
+.section-title h2,.task-section>h2{font:normal 31px/1.1 Georgia,serif;letter-spacing:-.045em}
+.count{border-radius:100px;background:#eaf0e5;color:#3c6243;padding:2px 11px;font-weight:bold}
+.timeline-row{justify-content:flex-start;padding:20px 4px;position:relative}
+.timeline-row+.timeline-row{border-top:1px solid #e9ece4}
+.timeline-dot,.upcoming li:before{width:10px;height:10px;border-radius:50%;background:#668968;flex:none}
+.timeline-row:nth-child(3n+2) .timeline-dot,.upcoming li:nth-child(2):before{background:#c87f63}
+.timeline-row:nth-child(3n) .timeline-dot,.upcoming li:nth-child(3):before{background:#cb9b52}
+.timeline-row h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+small,.muted{color:#546957}
+.timeline-row:hover{background:#f6f8f2}
+.calendar{overflow:hidden}.month-head{padding:24px 28px}
+.month-head h2{font:italic 40px/1.1 Georgia,serif}
+.month-head span{font-size:12px;letter-spacing:.08em}
+.month-nav{display:grid;grid-template-columns:repeat(2,36px);gap:5px}
+.month-nav button{border:1px solid #c2d5c299;color:white;background:#ffffff16;border-radius:30px;line-height:30px;font-size:20px}
+.month-nav .today-jump{grid-column:span 2;font-size:12px;line-height:23px;font-weight:bold}
+.week,.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.week{background:#f2f5ed;color:#4a634d;padding:9px 12px;font-size:12px;font-weight:bold}
+.month-grid{padding:8px 12px 16px}
+.month-grid button{position:relative;display:grid;place-items:center;border:0;background:transparent;font-size:15px;color:var(--ink);height:clamp(42px,5vw,60px)}
+.month-grid button.outside{color:#798675}
+.month-grid button span{display:grid;place-items:center;width:33px;height:33px;border-radius:50%}
+.month-grid button:hover span{background:#e5ecde}
+.month-grid button[aria-pressed=true] span{background:#557b5a;color:white;box-shadow:0 0 0 3px #d9e6d4}
+.month-grid button i{position:absolute;width:5px;height:5px;background:#b76a4b;border-radius:50%;bottom:2px}
+.planner-aside{display:grid;align-content:start;gap:16px}
+.detail-day strong{font-size:62px;color:#45694a;margin:9px 0 2px}
+.date-caption,.detail-day small,.upcoming small{display:block}
+.detail-day small{margin-top:12px}
+.planner-aside ul{margin:8px 0 0;padding:0;list-style:none}
+.planner-aside li{overflow-wrap:anywhere}
+.upcoming li{position:relative;padding:9px 0 9px 20px}
+.upcoming li:before{content:'';position:absolute;left:0;top:17px}
+.upcoming li+li{border-top:1px solid var(--line)}
+.task-section{margin-top:32px;display:grid;grid-template-columns:1fr auto;align-items:start;gap:16px}
+.task-section>todo-creator{display:contents}
+.task-section .sheet,.task-section .entries,.task-section>p{grid-column:1/-1;margin:0}
+.task-section .sheet{width:100%}
+todo-card{display:block}todo-card+todo-card{border-top:1px solid var(--line)}
+@media(max-width:720px){.agenda-layout,.planner{grid-template-columns:1fr}.planner-aside{grid-template-columns:1fr 1fr}.today-card{padding:22px}.folio-date{margin-top:12px;font-size:74px}.folio-month{margin-bottom:20px}.month-head{padding:20px}.task-section{grid-template-columns:1fr}.planner-aside .paper{padding:16px}.upcoming .edition{overflow-wrap:anywhere}}
+@media(max-width:390px){.planner-aside{grid-template-columns:1fr}}

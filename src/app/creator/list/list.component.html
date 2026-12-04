@@ -1,1 +1,26 @@
-<a class="back" routerLink="/">‹ Mis listas</a><h1>Pendientes<span>.</span></h1><todo-creator [id]="listId"></todo-creator><ng-container *ngIf="todos | async as items"><div class="entries" [@enterState]="items.length"><todo-card *ngFor="let todo of items; trackBy: trackTodoObjects" [todo]="todo" [listId]="listId"></todo-card><p class="empty" *ngIf="!items.length && !error">Aquí aparecerán los pendientes de esta lista.</p></div></ng-container><p *ngIf="error" role="alert">{{ error }}</p>
+<a class="back" routerLink="/"><i class="fa fa-angle-left"></i> Mis listas</a>
+<header class="agenda-heading"><h1>Pendientes<span>.</span></h1></header>
+<div class="planner">
+  <section class="paper calendar" aria-label="Calendario de pendientes">
+    <header class="month-head forest">
+      <div><h2>{{ month }}</h2><span>{{ selected.getFullYear() }} · Trimestre {{ quarter }}</span></div>
+      <div class="month-nav"><button aria-label="Mes anterior" (click)="changeMonth(-1)">‹</button><button aria-label="Mes siguiente" (click)="changeMonth(1)">›</button><button class="today-jump" (click)="goToday()">Hoy</button></div>
+    </header>
+    <div class="week"><span *ngFor="let name of weekdays">{{ name }}</span></div>
+    <div class="month-grid">
+      <button *ngFor="let day of days" [class.outside]="day.getMonth() !== selected.getMonth()" [attr.aria-pressed]="day.toDateString() === selected.toDateString()" [attr.aria-label]="day.toLocaleDateString('es-MX')" (click)="selectDay(day)">
+        <span>{{ day.getDate() }}</span><i *ngIf="byDay.has(day.toDateString())" aria-label="Con pendientes"></i>
+      </button>
+    </div>
+  </section>
+  <aside class="planner-aside">
+    <section class="paper detail-day">
+      <span class="edition">Día seleccionado</span><strong>{{ selected.getDate() }}</strong><span class="date-caption">{{ selectedLabel }}</span>
+      <ul *ngIf="byDay.has(selected.toDateString()); else freeDay"><li *ngFor="let todo of byDay.get(selected.toDateString())">{{ todo.content }}</li></ul>
+      <ng-template #freeDay><small>Sin pendientes para este día.</small></ng-template>
+    </section>
+    <section class="paper upcoming"><h2 class="edition">Próximos vencimientos</h2><ul><li *ngFor="let todo of nextDue"><b>{{ todo.content }}</b><small>{{ dueLabel(todo) }}</small></li></ul><small *ngIf="!nextDue.length">Aún no hay fechas próximas.</small></section>
+  </aside>
+</div>
+<section class="task-section"><h2>Todos los pendientes</h2><todo-creator [id]="listId"></todo-creator>
+<ng-container *ngIf="todos | async as items"><div class="entries" [@enterState]="items.length"><todo-card *ngFor="let todo of items; trackBy: trackTodoObjects" [todo]="todo" [listId]="listId"></todo-card><p class="empty" *ngIf="!items.length && !error">Aquí aparecerán los pendientes de esta lista.</p></div></ng-container><p *ngIf="error" role="alert">{{ error }}</p></section>

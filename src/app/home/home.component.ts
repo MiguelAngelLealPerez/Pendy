@@ -27,6 +27,10 @@ export class HomeComponent {
     lists !: Observable<ILista[]>;
     error = '';
     deadlineLabel = deadlineLabel;
+    today = new Date();
+    day = this.today.getDate();
+    monthYear = this.today.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    weekday = this.today.toLocaleDateString('es-MX', { weekday: 'long' });
 
     constructor(private listS: ListService) {
         this.load();

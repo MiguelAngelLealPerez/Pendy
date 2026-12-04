@@ -1,4 +1,24 @@
-<header class="page-heading"><div><span class="edition">Mi agenda</span><h1>Mis listas<span>.</span></h1></div><a class="btn" routerLink="/new"><i class="fa fa-plus"></i> Nueva lista</a></header>
-<ng-container *ngIf="lists | async as entries"><div class="entries" [@enterState]="entries.length">
-<a class="entry" *ngFor="let list of entries" [routerLink]="['/lists', list.id]"><i class="fa fa-book tab" aria-hidden="true"></i><div><h2>{{list.title}}</h2><small *ngIf="list.deadline">{{ deadlineLabel(list.deadline) }}</small></div><i class="fa fa-angle-right arrow"></i></a>
-<p class="empty" *ngIf="!entries.length && !error">Tu agenda empieza con una lista. Usa «Nueva lista» para crearla.</p></div></ng-container><p *ngIf="error" role="alert">{{ error }}</p>
+<header class="agenda-heading"><span class="edition">Mi agenda</span><h1>Mis listas<span>.</span></h1></header>
+<div class="agenda-layout">
+  <aside class="today-card forest">
+    <span class="eyebrow">Hoy · {{ weekday }}</span>
+    <strong class="folio-date">{{ day }}</strong>
+    <div class="folio-month">{{ monthYear }}</div>
+    <a class="create-list" routerLink="/new"><span>Nueva lista</span><i class="fa fa-plus" aria-hidden="true"></i></a>
+  </aside>
+  <section class="paper timeline" aria-label="Listas guardadas">
+    <ng-container *ngIf="lists | async as entries; else loading">
+      <header class="section-title"><h2>Listas guardadas</h2><span class="count">{{ entries.length }}</span></header>
+      <div class="timeline-rows">
+        <a class="timeline-row" *ngFor="let list of entries" [routerLink]="['/lists', list.id]">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div><h3>{{ list.title }}</h3><small>{{ list.deadline ? deadlineLabel(list.deadline) : 'Sin fecha límite' }}</small></div>
+          <i class="fa fa-angle-right arrow" aria-hidden="true"></i>
+        </a>
+        <p class="muted" *ngIf="!entries.length && !error">Crea tu primera lista para reunir tus pendientes.</p>
+      </div>
+    </ng-container>
+    <ng-template #loading><p role="status">Cargando listas…</p></ng-template>
+    <p *ngIf="error" role="alert">{{ error }}</p>
+  </section>
+</div>
