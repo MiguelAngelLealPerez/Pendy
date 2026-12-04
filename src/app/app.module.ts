@@ -46,7 +46,7 @@ import { OwlDateTimeModule, OwlNativeDateTimeModule } from 'ng-pick-datetime';
     TransferHttpCacheModule,
     AngularFireModule.initializeApp(environment.firebase),
     AngularFireAuthModule,
-    AngularFirestoreModule,
+    AngularFirestoreModule.enablePersistence({ experimentalTabSynchronization: true }),
     FormsModule,
     BrowserAnimationsModule,
     OwlDateTimeModule,

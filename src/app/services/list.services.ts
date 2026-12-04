@@ -39,7 +39,7 @@ export class ListService {
         }
         const id = list.id || this.afs.createId();
         list.id = id;
-        await writeDocument(user, '/list/' + id, {
+        await writeDocument(user, this.afs, '/list/' + id, {
             title: { stringValue: title },
             deadline: list.deadline ? { timestampValue: new Date(list.deadline).toISOString() } : { nullValue: null }
         }, true);

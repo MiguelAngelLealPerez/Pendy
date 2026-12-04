@@ -1,3 +1,6 @@
+import { AngularFirestore } from 'angularfire2/firestore';
+import * as firebase from 'firebase/app';
+import 'firebase/firestore';
 import { from } from 'rxjs';
 import { ajax } from 'rxjs/ajax';
 import { switchMap, timeout } from 'rxjs/operators';
@@ -5,10 +8,41 @@ import { environment } from '../../environments/environment';
 
 type Value = { integerValue: string } | { stringValue: string } | { timestampValue: string } | { nullValue: null };
 
+async function queueDocument(afs: AngularFirestore, path: string, fields: { [key: string]: Value }, stamp: boolean) {
+    if (!await afs.persistenceEnabled$.toPromise()) {
+        throw new Error('Este navegador no pudo activar el almacenamiento sin conexión. Vuelve a conectarte para guardar.');
+    }
+    const data: firebase.firestore.DocumentData = {};
+    Object.keys(fields).forEach(key => {
+        const value = fields[key];
+        if ('timestampValue' in value) { data[key] = new Date(value.timestampValue); }
+        else if ('integerValue' in value) { data[key] = Number(value.integerValue); }
+        else if ('stringValue' in value) { data[key] = value.stringValue; }
+        else { data[key] = null; }
+    });
+    if (stamp) { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
+    const ref = afs.firestore.doc(path);
+    const confirmation = ref.set(data, { merge: true });
+    // SDK operations run in order. The cache read observes the persisted local mutation.
+    const local = ref.get({ source: 'cache' }).then(snapshot => {
+        if (!snapshot.exists) { throw new Error('No se pudo guardar el cambio en este dispositivo.'); }
+    });
+    await Promise.race([local, confirmation]);
+    if (path.indexOf('/list/') !== -1) {
+        localStorage.setItem('pendy-sync:' + path, '1');
+        window.dispatchEvent(new Event('pendy-queued'));
+    }
+    confirmation.catch(error => window.dispatchEvent(new CustomEvent('agenda-sync-error', { detail: error })));
+}
+
 export async function writeDocument(
     user: { uid: string, getIdToken(): Promise<string> },
-    suffix: string, fields: { [key: string]: Value }, stampCreation = false
+    afs: AngularFirestore, suffix: string, fields: { [key: string]: Value }, stampCreation = false
 ): Promise<void> {
+    const path = 'users/' + user.uid + suffix;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return queueDocument(afs, path, fields, stampCreation);
+    }
     const database = 'projects/' + environment.firebase.projectId + '/databases/(default)';
     const name = database + '/documents/users/' + user.uid + suffix;
     const write = {
@@ -27,8 +61,8 @@ export async function writeDocument(
         ).toPromise();
     } catch (error) {
         if (error.status === 403) { throw { code: 'permission-denied' }; }
-        if (error.name === 'TimeoutError' || error.status === 0) {
-            throw new Error('No se recibió la confirmación de Firestore. Revisa la conexión y pulsa Reintentar.');
+        if (error.name === 'TimeoutError' || error.status === 0 || error.code === 'auth/network-request-failed') {
+            return queueDocument(afs, path, fields, stampCreation);
         }
         throw new Error(error.response && error.response.error ? error.response.error.message : error.message);
     }

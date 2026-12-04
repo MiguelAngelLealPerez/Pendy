@@ -31,6 +31,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
 
     login(): void {
+        if (!navigator.onLine) { this.error = 'Conéctate a internet para iniciar sesión con Google por primera vez en esta app.'; return; }
         if (this.busy) { return; }
         this.busy = true;
         this.error = '';

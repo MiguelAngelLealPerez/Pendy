@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { UserServices } from '../services/user.services';
 import { firebaseError } from '../services/firebase-error';
 import { Router } from '@angular/router';
+import { AngularFirestore } from 'angularfire2/firestore';
 import { AngularFireAuth } from 'angularfire2/auth';
 
 @Component({
@@ -24,6 +25,20 @@ export class AppComponent {
     this.panel = true;
   }
 
+  offline = typeof navigator !== 'undefined' && !navigator.onLine;
+  syncError = '';
+
+  @HostListener('window:online')
+  @HostListener('window:offline')
+  networkChanged() {
+    this.offline = !navigator.onLine;
+  }
+
+  @HostListener('window:agenda-sync-error', ['$event'])
+  syncFailed(event: CustomEvent) {
+    this.syncError = firebaseError(event.detail);
+  }
+
   profileError = '';
   private session: Subscription;
   private profileAttempt = 0;
@@ -39,12 +54,56 @@ export class AppComponent {
     }
   }
 
+  syncMessage = '';
+  private watches = new Map<string, () => void>();
+  private activeUid = '';
+
+  @HostListener('window:pendy-queued')
+  watchQueued() {
+    if (!this.activeUid || typeof localStorage === 'undefined') { return; }
+    const prefix = 'pendy-sync:users/' + this.activeUid + '/list/';
+    Object.keys(localStorage).filter(key => key.indexOf(prefix) === 0).forEach(key => {
+      if (this.watches.has(key)) { return; }
+      this.syncMessage = 'Cambios guardados en este dispositivo. Pendientes de sincronización.';
+      const finish = () => {
+        const stop = this.watches.get(key);
+        if (stop) { stop(); }
+        this.watches.delete(key);
+      };
+      const stop = this.afs.firestore.doc(key.substr('pendy-sync:'.length)).onSnapshot(
+        { includeMetadataChanges: true }, snapshot => {
+          if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) { return; }
+          localStorage.removeItem(key);
+          finish();
+          if (!snapshot.exists) { this.syncError = 'Firestore no confirmó el registro.'; }
+          if (!this.watches.size) {
+            this.syncMessage = snapshot.exists && !this.syncError ? 'Conectado a internet. Se agregaron los registros con éxito.' : '';
+          }
+        }, error => { finish(); this.syncMessage = ''; this.syncError = firebaseError(error); }
+      );
+      this.watches.set(key, stop);
+    });
+  }
+
+  private clearWatches() {
+    this.watches.forEach(stop => stop());
+    this.watches.clear();
+  }
+
   ngOnDestroy() {
+    this.clearWatches();
     this.session.unsubscribe();
   }
 
   ngOnInit() {
-    this.session = this.afAuth.authState.subscribe(user => this.saveProfile(user));
+    this.session = this.afAuth.authState.subscribe(user => {
+      this.clearWatches();
+      this.syncMessage = '';
+      this.syncError = '';
+      this.activeUid = user ? user.uid : '';
+      this.watchQueued();
+      this.saveProfile(user);
+    });
     this.resumeNotifications();
   }
 
@@ -81,7 +140,7 @@ export class AppComponent {
     }
   }
 
-  constructor(public afAuth: AngularFireAuth, private router: Router, private users: UserServices){}
+  constructor(public afAuth: AngularFireAuth, private router: Router, private users: UserServices, private afs: AngularFirestore){}
 
   logout(){
     this.afAuth.auth.signOut().then(() => {

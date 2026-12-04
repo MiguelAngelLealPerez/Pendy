@@ -45,6 +45,8 @@ async function run() {
     const firebase = { firestore: { FieldValue: { serverTimestamp: () => 'server-time' } } };
     let denied = false;
     const { writeDocument } = load('src/app/services/write-document.ts', {
+        'firebase/app': firebase,
+        'firebase/firestore': {},
         '../../environments/environment': { environment: { firebase: { projectId: 'test' } } },
         'rxjs/ajax': { ajax: { post: (url, body, headers) => {
             assert(url.endsWith('/databases/(default)/documents:commit'));

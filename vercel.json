@@ -3,6 +3,14 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "dist/browser",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "pendyagenda-git-main-miguel-leals-projects-5eeb2a62.vercel.app" }],
+      "destination": "https://pendyagenda.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

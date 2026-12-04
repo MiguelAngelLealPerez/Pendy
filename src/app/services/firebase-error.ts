@@ -3,7 +3,7 @@ export function firebaseError(error: any): string {
         case 'permission-denied':
             return 'Firestore rechazó el acceso. Revisa las reglas del proyecto appswebprogresivas y vuelve a iniciar sesión.';
         case 'auth/unauthorized-domain':
-            return 'Este dominio no está autorizado. Agrégalo en Firebase Authentication > Configuración > Dominios autorizados.';
+            return 'Firebase no autorizó el dominio ' + window.location.hostname + '. Agrégalo en Firebase Authentication > Configuración > Dominios autorizados.';
         case 'auth/operation-not-allowed':
             return 'Activa el proveedor Google en Firebase Authentication.';
         case 'auth/popup-blocked':
