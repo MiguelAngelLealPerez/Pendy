@@ -1,4 +1,14 @@
 <header class="agenda-heading"><span class="edition">Mi agenda</span><h1>Mis listas<span>.</span></h1></header>
+<section class="due-banner" *ngIf="reminders.tomorrow.length">
+  <button type="button" (click)="toggleTomorrow()" [attr.aria-expanded]="showTomorrow">
+    <i class="fa fa-calendar-o" aria-hidden="true"></i>
+    {{ reminders.tomorrow.length === 1 ? 'Mañana vence 1 pendiente' : 'Mañana vencen ' + reminders.tomorrow.length + ' pendientes' }}
+    <i [class]="showTomorrow ? 'fa fa-angle-up arrow' : 'fa fa-angle-down arrow'" aria-hidden="true"></i>
+  </button>
+  <ul class="reminder-list" *ngIf="showTomorrow"><li *ngFor="let item of reminders.tomorrow">
+    <a [routerLink]="['/lists', item.listId]"><b>{{ item.title }}</b><small>{{ item.listTitle }} · {{ item.due.toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) }}</small></a>
+  </li></ul>
+</section>
 <div class="agenda-layout">
   <aside class="today-card forest">
     <span class="eyebrow">Hoy · {{ weekday }}</span>

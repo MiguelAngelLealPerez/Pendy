@@ -114,3 +114,13 @@ small,.muted{color:#546957}
 todo-card{display:block}todo-card+todo-card{border-top:1px solid var(--line)}
 @media(max-width:720px){.agenda-layout,.planner{grid-template-columns:1fr}.planner-aside{grid-template-columns:1fr 1fr}.today-card{padding:22px}.folio-date{margin-top:12px;font-size:74px}.folio-month{margin-bottom:20px}.month-head{padding:20px}.task-section{grid-template-columns:1fr}.planner-aside .paper{padding:16px}.upcoming .edition{overflow-wrap:anywhere}}
 @media(max-width:390px){.planner-aside{grid-template-columns:1fr}}
+.bell{position:relative}
+.unread-dot{position:absolute;top:4px;right:4px;background:#ba3936;border:2px solid #fafbf6;width:12px;height:12px;border-radius:50%}
+.due-banner{background:#e3eddd;color:#304f36;border:1px solid #b9cbb3;border-radius:14px;margin:0 0 20px;overflow:hidden}
+.due-banner button{display:flex;gap:12px;align-items:center;width:100%;background:transparent;color:inherit;border:0;padding:15px 20px;text-align:left;font-weight:600}
+.reminder-list{list-style:none;padding:0;margin:10px 0}
+.due-banner .reminder-list{margin:0 20px 12px}
+.reminder-list li{border-top:1px solid var(--line)}
+.reminder-list a{display:block;padding:9px 0;overflow-wrap:anywhere}
+.reminder-list small{display:block}
+.reminder-list a:hover b{text-decoration:underline}

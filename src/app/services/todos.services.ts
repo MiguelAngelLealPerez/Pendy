@@ -18,14 +18,17 @@ export class TodoService {
     getFromlist(listId: string): Observable<ITodo[]> {
         return this.afAuth.authState.pipe(
             switchMap(user => user && listId
-                ? this.collection(user.uid, listId).snapshotChanges().pipe(
+                ? this.forUserList(user.uid, listId) : of([] as ITodo[]))
+        );
+    }
+
+    forUserList(uid: string, listId: string): Observable<ITodo[]> {
+        return this.collection(uid, listId).snapshotChanges().pipe(
                     map(actions => actions.map(item => ({
                         ...item.payload.doc.data() as ITodo,
                         id: item.payload.doc.id
                     })).filter(todo => todo.status === TStatus.Created))
-                )
-                : of([] as ITodo[]))
-        );
+                );
     }
 
     async add(listId: string, todo: ITodo): Promise<'local' | 'server'> {

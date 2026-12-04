@@ -177,7 +177,7 @@ async function run() {
     const app = new AppComponent(auth, {}, { add: async profile => {
         if (rejectWrite) { throw new Error('Firestore denied'); }
         saved.push(profile.uid);
-    }});
+    }}, {}, { connect() {} });
     app.ngOnInit();
     await new Promise(setImmediate);
     assert.equal(app.profileError, 'Firestore denied');

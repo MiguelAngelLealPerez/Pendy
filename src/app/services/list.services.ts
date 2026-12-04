@@ -14,14 +14,17 @@ export class ListService {
     constructor(private afs: AngularFirestore, private afAuth: AngularFireAuth) {
         this.lists = this.afAuth.authState.pipe(
             switchMap(user => user
-                ? this.collection(user.uid).snapshotChanges().pipe(
+                ? this.forUser(user.uid) : of([] as ILista[]))
+        );
+    }
+
+    forUser(uid: string): Observable<ILista[]> {
+        return this.collection(uid).snapshotChanges().pipe(
                     map(actions => actions.map(item => ({
                         ...item.payload.doc.data() as ILista,
                         id: item.payload.doc.id
                     })))
-                )
-                : of([] as ILista[]))
-        );
+                );
     }
 
     private collection(uid: string) {

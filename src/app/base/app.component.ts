@@ -1,5 +1,6 @@
 import {Component, HostListener} from '@angular/core';
 import { environment } from '../../environments/environment';
+import { DeadlineReminders } from '../services/deadline-reminders';
 import { Subscription } from 'rxjs';
 import { confirmQueuedDocument } from '../services/write-document';
 import { UserServices } from '../services/user.services';
@@ -24,6 +25,14 @@ export class AppComponent {
   receive(event: CustomEvent) {
     this.message = event.detail || 'Recibiste una notificación.';
     this.panel = true;
+    this.reminders.panelOpen = true;
+    this.reminders.refresh();
+  }
+
+  togglePanel() {
+    this.panel = !this.panel;
+    this.reminders.panelOpen = this.panel;
+    if (this.panel) { this.reminders.refresh(); }
   }
 
   offline = typeof navigator !== 'undefined' && !navigator.onLine;
@@ -115,6 +124,7 @@ export class AppComponent {
   }
   ngOnDestroy() {
     this.clearWatches();
+    this.reminders.connect('');
     this.session.unsubscribe();
   }
 
@@ -124,6 +134,8 @@ export class AppComponent {
       this.syncMessage = '';
       this.syncError = '';
       this.activeUid = user ? user.uid : '';
+      this.panel = false;
+      this.reminders.connect(this.activeUid);
       this.watchQueued();
       this.saveProfile(user);
     });
@@ -174,7 +186,7 @@ export class AppComponent {
     }
   }
 
-  constructor(public afAuth: AngularFireAuth, private router: Router, private users: UserServices, private afs: AngularFirestore){}
+  constructor(public afAuth: AngularFireAuth, private router: Router, private users: UserServices, private afs: AngularFirestore, public reminders: DeadlineReminders){}
 
   logout(){
     this.afAuth.auth.signOut().then(() => {
