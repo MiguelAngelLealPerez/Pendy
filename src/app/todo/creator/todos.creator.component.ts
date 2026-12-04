@@ -11,6 +11,7 @@ import { firebaseError } from '../../services/firebase-error';
 export class TodoCreatorComponent {
     @Input() id!: string ;
     public formState: string = 'collapsed';
+    notice = '';
     busy = false;
     error = '';
     todo: ITodo = { content: '', description: '', status: TStatus.Created };
@@ -21,7 +22,9 @@ export class TodoCreatorComponent {
         this.busy = true;
         this.error = '';
         try {
-            await this.todoS.add(this.id, this.todo);
+            this.notice = '';
+            const saved = await this.todoS.add(this.id, this.todo);
+            this.notice = saved === 'server' ? 'Pendiente guardado en Firestore.' : 'Pendiente guardado en este dispositivo.';
             this.todo = { content: '', description: '', status: TStatus.Created };
         } catch (error) {
             this.error = firebaseError(error);

@@ -134,7 +134,9 @@ export class AppComponent {
     } catch (error) {
       this.message = Notification.permission === 'denied'
         ? 'Las notificaciones están bloqueadas. Cambia el permiso en los ajustes de este sitio.'
-        : 'No se pudo completar la operación. Revisa la conexión y la configuración de Firebase Messaging.';
+        : !environment.vapidPublicKey
+          ? 'No se pudo activar Firebase Messaging. Falta configurar la clave pública VAPID de Pendy.'
+          : 'Firebase Messaging no pudo completar la operación (' + (error.code || error.message || 'error desconocido') + ').';
     } finally {
       this.busy = false;
     }

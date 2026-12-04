@@ -105,12 +105,13 @@ async function run() {
     await assert.rejects(lists.add(draft), error => error.code === 'permission-denied');
     denied = false;
     assert.equal((await lists.add(draft)).id, draft.id);
+    firestore.persistenceEnabled$ = of(true);
     const task = { content: '  New task  ', description: '', status: 0, deadline };
     denied = true;
     await assert.rejects(todos.add('list1', task), error => error.code === 'permission-denied');
     const retryId = task.id;
     denied = false;
-    await todos.add('list1', task);
+    assert.equal(await todos.add('list1', task), 'server');
     assert.equal(task.id, retryId);
     assert.equal(writes[1].data.status.integerValue, '0');
     assert.equal(writes[0].path, listPath + '/generated');

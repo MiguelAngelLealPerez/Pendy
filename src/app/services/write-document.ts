@@ -37,12 +37,13 @@ async function queueDocument(afs: AngularFirestore, path: string, fields: { [key
 
 export async function writeDocument(
     user: { uid: string, getIdToken(): Promise<string> },
-    afs: AngularFirestore, suffix: string, fields: { [key: string]: Value }, stampCreation = false
-): Promise<void> {
+    afs: AngularFirestore, suffix: string, fields: { [key: string]: Value }, stampCreation = false, confirmOnline = false
+): Promise<'local' | 'server'> {
     const path = 'users/' + user.uid + suffix;
     const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-    if (offline || (suffix && await afs.persistenceEnabled$.toPromise())) {
-        return queueDocument(afs, path, fields, stampCreation);
+    if (offline || (!confirmOnline && suffix && await afs.persistenceEnabled$.toPromise())) {
+        await queueDocument(afs, path, fields, stampCreation);
+        return 'local';
     }
     const database = 'projects/' + environment.firebase.projectId + '/databases/(default)';
     const name = database + '/documents/users/' + user.uid + suffix;
@@ -60,10 +61,12 @@ export async function writeDocument(
             )),
             timeout(20000)
         ).toPromise();
+        return 'server';
     } catch (error) {
         if (error.status === 403) { throw { code: 'permission-denied' }; }
         if (error.name === 'TimeoutError' || error.status === 0 || error.code === 'auth/network-request-failed') {
-            return queueDocument(afs, path, fields, stampCreation);
+            await queueDocument(afs, path, fields, stampCreation);
+        return 'local';
         }
         throw new Error(error.response && error.response.error ? error.response.error.message : error.message);
     }

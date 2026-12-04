@@ -28,7 +28,7 @@ export class TodoService {
         );
     }
 
-    async add(listId: string, todo: ITodo): Promise<void> {
+    async add(listId: string, todo: ITodo): Promise<'local' | 'server'> {
         const user = this.afAuth.auth.currentUser;
         if (!user || !listId) {
             return Promise.reject(new Error('Inicia sesión y selecciona una lista.'));
@@ -39,12 +39,12 @@ export class TodoService {
         }
         const id = todo.id || this.afs.createId();
         todo.id = id;
-        await writeDocument(user, this.afs, '/list/' + listId + '/todos/' + id, {
+        return writeDocument(user, this.afs, '/list/' + listId + '/todos/' + id, {
             content: { stringValue: content },
             description: { stringValue: todo.description || '' },
             status: { integerValue: String(TStatus.Created) },
             deadline: todo.deadline ? { timestampValue: new Date(todo.deadline).toISOString() } : { nullValue: null }
-        }, true);
+        }, true, true);
     }
     
     update(listId: string, todo: ITodo): Promise<void> {
