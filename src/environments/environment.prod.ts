@@ -1,5 +1,5 @@
 export const environment = {
-  vapidPublicKey: '',
+  vapidPublicKey: 'BC7crFFM71EqZda_vpMGyJNkyHsPEPridLG2SJnVe6tszH-CVnAwTfs66hwo0mEo3glGbZnerMMy0XGxfSX663E',
   production: true,
   firebase: {
     apiKey: "AIzaSyCuwF8I61ZyYNaGon51WO8sFUFepuaJi2U",
