@@ -4,8 +4,8 @@ import { AngularFireAuth } from 'angularfire2/auth';
 import { Observable, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { ITodo, TStatus } from '../structures/todos';
-import * as firebase from 'firebase/app';
-import 'firebase/firestore';
+import { writeDocument } from './write-document';
+
 
 @Injectable()
 export class TodoService {
@@ -28,7 +28,7 @@ export class TodoService {
         );
     }
 
-    add(listId: string, todo: ITodo): Promise<any> {
+    async add(listId: string, todo: ITodo): Promise<void> {
         const user = this.afAuth.auth.currentUser;
         if (!user || !listId) {
             return Promise.reject(new Error('Inicia sesión y selecciona una lista.'));
@@ -37,13 +37,14 @@ export class TodoService {
         if (!content) {
             return Promise.reject(new Error('Escribe el pendiente.'));
         }
-        return this.collection(user.uid, listId).add({
-            content,
-            description: todo.description || '',
-            status: TStatus.Created,
-            deadline: todo.deadline || null,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        const id = todo.id || this.afs.createId();
+        todo.id = id;
+        await writeDocument(user, '/list/' + listId + '/todos/' + id, {
+            content: { stringValue: content },
+            description: { stringValue: todo.description || '' },
+            status: { integerValue: String(TStatus.Created) },
+            deadline: todo.deadline ? { timestampValue: new Date(todo.deadline).toISOString() } : { nullValue: null }
+        }, true);
     }
     
     update(listId: string, todo: ITodo): Promise<void> {

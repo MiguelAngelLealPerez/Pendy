@@ -3,7 +3,7 @@ import { ajax } from 'rxjs/ajax';
 import { switchMap, timeout } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
-type Value = { stringValue: string } | { timestampValue: string } | { nullValue: null };
+type Value = { integerValue: string } | { stringValue: string } | { timestampValue: string } | { nullValue: null };
 
 export async function writeDocument(
     user: { uid: string, getIdToken(): Promise<string> },
