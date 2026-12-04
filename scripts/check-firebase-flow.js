@@ -11,7 +11,7 @@ function load(file, dependencies) {
     }).outputText;
     const exports = {};
     vm.runInNewContext(source, {
-        exports, localStorage: { setItem() {} }, window: { dispatchEvent() {} }, Event: class {},
+        exports, clearTimeout, setTimeout, localStorage: { setItem() {} }, window: { dispatchEvent() {} }, Event: class {},
         require: name => {
             if (name === '@angular/core') { return { Injectable: () => target => target, Component: () => target => target, HostListener: () => () => {} }; }
             if (Object.prototype.hasOwnProperty.call(dependencies, name)) { return dependencies[name]; }
@@ -169,6 +169,7 @@ async function run() {
     await assert.rejects(login.login(), /Popup closed/);
     const { AppComponent } = load('src/app/base/app.component.ts', {
         '../../environments/environment': {},
+        '../services/write-document': { confirmQueuedDocument() {} },
         '../services/firebase-error': { firebaseError: error => error.message }
     });
     const saved = [];

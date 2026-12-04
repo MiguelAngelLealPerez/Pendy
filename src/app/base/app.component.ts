@@ -1,6 +1,7 @@
 import {Component, HostListener} from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Subscription } from 'rxjs';
+import { confirmQueuedDocument } from '../services/write-document';
 import { UserServices } from '../services/user.services';
 import { firebaseError } from '../services/firebase-error';
 import { Router } from '@angular/router';
@@ -32,6 +33,7 @@ export class AppComponent {
   @HostListener('window:offline')
   networkChanged() {
     this.offline = !navigator.onLine;
+    this.watchQueued();
   }
 
   @HostListener('window:agenda-sync-error', ['$event'])
@@ -55,41 +57,62 @@ export class AppComponent {
   }
 
   syncMessage = '';
-  private watches = new Map<string, () => void>();
   private activeUid = '';
+  private generation = 0;
+  private running = false;
+  private timer: any;
+  private successTimer: any;
 
+  @HostListener('window:focus')
   @HostListener('window:pendy-queued')
-  watchQueued() {
-    if (!this.activeUid || typeof localStorage === 'undefined') { return; }
+  async watchQueued() {
+    if (!this.activeUid || typeof localStorage === 'undefined' || this.running) { return; }
     const prefix = 'pendy-sync:users/' + this.activeUid + '/list/';
-    Object.keys(localStorage).filter(key => key.indexOf(prefix) === 0).forEach(key => {
-      if (this.watches.has(key)) { return; }
-      this.syncMessage = 'Cambios guardados en este dispositivo. Pendientes de sincronización.';
-      const finish = () => {
-        const stop = this.watches.get(key);
-        if (stop) { stop(); }
-        this.watches.delete(key);
-      };
-      const stop = this.afs.firestore.doc(key.substr('pendy-sync:'.length)).onSnapshot(
-        { includeMetadataChanges: true }, snapshot => {
-          if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) { return; }
-          localStorage.removeItem(key);
-          finish();
-          if (!snapshot.exists) { this.syncError = 'Firestore no confirmó el registro.'; }
-          if (!this.watches.size) {
-            this.syncMessage = snapshot.exists && !this.syncError ? 'Conectado a internet. Se agregaron los registros con éxito.' : '';
+    const pending = () => Object.keys(localStorage).filter(key => key.indexOf(prefix) === 0);
+    const keys = pending();
+    if (!keys.length) { return; }
+    clearTimeout(this.timer);
+    clearTimeout(this.successTimer);
+    this.syncMessage = 'Cambios guardados en este dispositivo. Pendientes de sincronización.';
+    if (this.offline) { return; }
+    const user = this.afAuth.auth.currentUser;
+    if (!user || user.uid !== this.activeUid) { return; }
+    this.running = true;
+    const generation = this.generation;
+    this.syncError = '';
+    try {
+      for (const key of keys) {
+        if (generation !== this.generation) { return; }
+        try {
+          await confirmQueuedDocument(this.afs, user, key.substr('pendy-sync:'.length));
+          if (generation === this.generation) { localStorage.removeItem(key); }
+        } catch (error) {
+          if (generation === this.generation) {
+            this.syncError = error.status === 403 ? firebaseError({ code: 'permission-denied' }) :
+              'Firestore no confirmó todos los cambios. Se volverá a intentar automáticamente.';
           }
-        }, error => { finish(); this.syncMessage = ''; this.syncError = firebaseError(error); }
-      );
-      this.watches.set(key, stop);
-    });
+        }
+      }
+    } finally {
+      if (generation === this.generation) {
+        this.running = false;
+        if (pending().length) {
+          this.timer = setTimeout(() => this.watchQueued(), 15000);
+        } else {
+          this.syncError = '';
+          this.syncMessage = 'Conectado a internet. Se agregaron los registros con éxito.';
+          this.successTimer = setTimeout(() => this.syncMessage = '', 4000);
+        }
+      }
+    }
   }
 
   private clearWatches() {
-    this.watches.forEach(stop => stop());
-    this.watches.clear();
+    this.generation++;
+    this.running = false;
+    clearTimeout(this.timer);
+    clearTimeout(this.successTimer);
   }
-
   ngOnDestroy() {
     this.clearWatches();
     this.session.unsubscribe();
@@ -116,6 +139,15 @@ export class AppComponent {
 
   get enabled(): boolean {
     return this.supported && Notification.permission === 'granted' && localStorage.getItem('push-enabled') === 'yes';
+  }
+
+  async showPushToken() {
+    this.busy = true;
+    try {
+      this.token = await (window as any).taskPush.token(environment.firebase, environment.vapidPublicKey);
+    } catch (error) {
+      this.message = 'No se pudo obtener el token: ' + (error.code || error.message);
+    } finally { this.busy = false; }
   }
 
   async togglePush() {

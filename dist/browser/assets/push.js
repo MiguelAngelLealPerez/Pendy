@@ -25,6 +25,9 @@ window.taskPush = {
   listen: messagingClient,
   async enable(config, vapidKey) {
     if (await Notification.requestPermission() !== 'granted') throw new Error('permission');
+    return this.token(config, vapidKey);
+  },
+  async token(config, vapidKey) {
     const { sdk, messaging } = await messagingClient(config);
     return sdk.getToken(messaging, await tokenOptions(config, vapidKey));
   },

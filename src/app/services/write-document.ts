@@ -35,6 +35,43 @@ async function queueDocument(afs: AngularFirestore, path: string, fields: { [key
     confirmation.catch(error => window.dispatchEvent(new CustomEvent('agenda-sync-error', { detail: error })));
 }
 
+export async function confirmQueuedDocument(afs: AngularFirestore, user: { uid: string, getIdToken(): Promise<string> }, path: string) {
+    const parts = path.split('/');
+    if (parts[0] !== 'users' || parts[1] !== user.uid || parts[2] !== 'list' ||
+        !(parts.length === 4 || (parts.length === 6 && parts[4] === 'todos'))) {
+        throw new Error('Ruta de sincronización inválida.');
+    }
+    const database = 'projects/' + environment.firebase.projectId + '/databases/(default)';
+    const headers = { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' };
+    const root = 'https://firestore.googleapis.com/v1/' + database + '/documents';
+    const documentUrl = root + '/' + parts.map(encodeURIComponent).join('/');
+    // Existing records can have newer edits. Never overwrite them during recovery.
+    try {
+        await ajax.get(documentUrl + '?mask.fieldPaths=createdAt', headers).pipe(timeout(15000)).toPromise();
+        return;
+    } catch (error) {
+        if (error.status !== 404) { throw error; }
+    }
+    const cached = await afs.firestore.doc(path).get({ source: 'cache' });
+    if (!cached.exists) { throw new Error('No se encontró la copia local que debe sincronizarse.'); }
+    const data = cached.data()!;
+    const fields: { [key: string]: Value } = {};
+    Object.keys(data).forEach(key => {
+        const v = data[key];
+        if (v == null) { fields[key] = { nullValue: null }; }
+        else if (typeof v === 'string') { fields[key] = { stringValue: v }; }
+        else if (typeof v === 'number') { fields[key] = { integerValue: String(v) }; }
+        else { fields[key] = { timestampValue: (v.toDate ? v.toDate() : v).toISOString() }; }
+    });
+    const write = { update: { name: database + '/documents/' + path, fields }, currentDocument: { exists: false } };
+    try {
+        await ajax.post(root + ':commit', { writes: [write] }, headers).pipe(timeout(15000)).toPromise();
+    } catch (error) {
+        if (error.status !== 409 && error.status !== 400) { throw error; }
+        // The SDK or another tab may have created the same ID in the meantime.
+        await ajax.get(documentUrl + '?mask.fieldPaths=createdAt', headers).pipe(timeout(15000)).toPromise();
+    }
+}
 export async function writeDocument(
     user: { uid: string, getIdToken(): Promise<string> },
     afs: AngularFirestore, suffix: string, fields: { [key: string]: Value }, stampCreation = false, confirmOnline = false
