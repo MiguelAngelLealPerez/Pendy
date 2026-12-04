@@ -1,0 +1,59 @@
+{
+  "configVersion": 1,
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "urls": [
+        "/assets/icons/icon-192.png",
+        "/assets/icons/icon-512.png",
+        "/assets/push.js",
+        "/favicon.ico",
+        "/firebase-messaging-sw.js",
+        "/fontawesome-webfont.af7ae505a9eed503f8b8.woff2",
+        "/index.html",
+        "/main.561086c7b65c10fd2243.js",
+        "/manifest.json",
+        "/polyfills.46a1d02fb7b202be9294.js",
+        "/runtime.ec2944dd8b20ec099bf3.js",
+        "/styles.c5cd23a8f7262f973003.css"
+      ],
+      "patterns": []
+    }
+  ],
+  "dataGroups": [],
+  "hashTable": {
+    "/assets/icons/icon-192.png": "3bd9cf41823f62862441d1fa743d28932fec3453",
+    "/assets/icons/icon-512.png": "56e900947e63ff586d7d0dd362aa44f9ac0215c0",
+    "/assets/push.js": "1d6e3cbdca74d060c68eb82fa43a1a78ab923348",
+    "/favicon.ico": "1666d14df34831b8f9341e45bc028f0f84325710",
+    "/firebase-messaging-sw.js": "68f24739898905c1a740c14bc4b1efa400d0bcda",
+    "/fontawesome-webfont.af7ae505a9eed503f8b8.woff2": "d6f48cba7d076fb6f2fd6ba993a75b9dc1ecbf0c",
+    "/index.html": "1c1126b75f048d65f2776b33e1ceb6b24c8c8115",
+    "/main.561086c7b65c10fd2243.js": "8a7d5d556e52d99d42d0cc1cefd712570b84e5f2",
+    "/manifest.json": "6b4331a2084903240c9697737bc5424c49eefa63",
+    "/polyfills.46a1d02fb7b202be9294.js": "215df8a803d4882e65538cfd5f55c5990f8aa720",
+    "/runtime.ec2944dd8b20ec099bf3.js": "b62956c2192bfe5516d6374e753773901ed50ec5",
+    "/styles.c5cd23a8f7262f973003.css": "4566a841ff2e42cb055ab6191e98837912a091e5"
+  },
+  "navigationUrls": [
+    {
+      "positive": true,
+      "regex": "^\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*\\.[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*\\/.*$"
+    }
+  ]
+}
